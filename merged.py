@@ -1,270 +1,337 @@
 import sys
 
-students = {
-    "S101": "Rahul",
-    "S102": "Priya",
-    "S103": "Anita",
-    "S104": "Kiran",
-    "S105": "Arjun",
-    "S106": "Meera",
-    "S107": "Rohan",
-    "S108": "Sneha",
-    "S109": "Vikram",
-    "S110": "Neha"
-}
 
-listings = {
-    "B01": {
-        "book_name": "Introduction to Algorithms",
-        "possessed_by": "S101",
-        "status": "Closed"
-    },
-    "B02": {
-        "book_name": "Clean Code",
-        "possessed_by": "S102",
-        "status": "Requested"
-    },
-    "B03": {
-        "book_name": "Python Programming",
-        "possessed_by": "S103",
-        "status": "Requested"
-    },
-    "B04": {
-        "book_name": "Database Management Systems",
-        "possessed_by": "S104",
-        "status": "Requested"
-    },
-    "B05": {
-        "book_name": "Operating System Concepts",
-        "possessed_by": "S105",
-        "status": "Requested"
-    }
-}
+class Student:
+    def __init__(self, student_id, name):
+        self.student_id = student_id
+        self.name = name
 
-requests = {
-    "R01": {
-        "book_id": "B02",
-        "requester_id": "S106",
-        "handover_status": {
-            "owner_confirmed": True,
-            "requester_confirmed": False
+    def __str__(self):
+        return f"{self.name} ({self.student_id})"
+
+
+class Book:
+    def __init__(self, book_id, book_name, owner, status="Available"):
+        self.book_id = book_id
+        self.book_name = book_name
+        self.owner = owner
+        self._status = status
+
+    @property
+    def status(self):
+        return self._status
+
+    @status.setter
+    def status(self, value):
+        self._status = value
+
+    def mark_requested(self):
+        self._status = "Requested"
+
+    def mark_closed(self):
+        self._status = "Closed"
+
+    def is_available(self):
+        return self._status == "Available"
+
+
+class ExchangeRequest:
+    def __init__(
+        self,
+        request_id,
+        book,
+        requester,
+        owner_confirmed=False,
+        requester_confirmed=False,
+    ):
+        self.request_id = request_id
+        self.book = book
+        self.requester = requester
+        self.handover_status = {
+            "owner_confirmed": owner_confirmed,
+            "requester_confirmed": requester_confirmed,
         }
-    },
-    "R02": {
-        "book_id": "B04",
-        "requester_id": "S107",
-        "handover_status": {
-            "owner_confirmed": False,
-            "requester_confirmed": False
+
+    @property
+    def owner_confirmed(self):
+        return self.handover_status["owner_confirmed"]
+
+    @property
+    def requester_confirmed(self):
+        return self.handover_status["requester_confirmed"]
+
+    def confirm_by_owner(self):
+        if self.book.status != "Requested" or self.owner_confirmed:
+            return False
+        self.handover_status["owner_confirmed"] = True
+        self._check_completion()
+        return True
+
+    def confirm_by_requester(self):
+        if self.book.status != "Requested" or self.requester_confirmed:
+            return False
+        self.handover_status["requester_confirmed"] = True
+        self._check_completion()
+        return True
+
+    def _check_completion(self):
+        if self.is_completed():
+            self.book.mark_closed()
+
+    def is_completed(self):
+        return self.owner_confirmed and self.requester_confirmed
+
+
+class BookExchangeSystem:
+    def __init__(self):
+        self.students = {}
+        self.listings = {}
+        self.requests = {}
+        self._load_sample_data()
+
+    def _load_sample_data(self):
+        sample_students = {
+            "S101": "Rahul",
+            "S102": "Priya",
+            "S103": "Anita",
+            "S104": "Kiran",
+            "S105": "Arjun",
+            "S106": "Meera",
+            "S107": "Rohan",
+            "S108": "Sneha",
+            "S109": "Vikram",
+            "S110": "Neha",
         }
-    },
-    "R03": {
-        "book_id": "B01",
-        "requester_id": "S108",
-        "handover_status": {
-            "owner_confirmed": True,
-            "requester_confirmed": True
+        for sid, name in sample_students.items():
+            self.students[sid] = Student(sid, name)
+
+        sample_listings = {
+            "B01": {
+                "book_name": "Introduction to Algorithms",
+                "possessed_by": "S101",
+                "status": "Closed",
+            },
+            "B02": {
+                "book_name": "Clean Code",
+                "possessed_by": "S102",
+                "status": "Requested",
+            },
+            "B03": {
+                "book_name": "Python Programming",
+                "possessed_by": "S103",
+                "status": "Requested",
+            },
+            "B04": {
+                "book_name": "Database Management Systems",
+                "possessed_by": "S104",
+                "status": "Requested",
+            },
+            "B05": {
+                "book_name": "Operating System Concepts",
+                "possessed_by": "S105",
+                "status": "Requested",
+            },
         }
-    },
-    "R04": {
-        "book_id": "B03",
-        "requester_id": "S109",
-        "handover_status": {
-            "owner_confirmed": False,
-            "requester_confirmed": True
+        for bid, data in sample_listings.items():
+            self.listings[bid] = Book(
+                bid,
+                data["book_name"],
+                self.students[data["possessed_by"]],
+                data["status"],
+            )
+
+        sample_requests = {
+            "R01": {
+                "book_id": "B02",
+                "requester_id": "S106",
+                "handover_status": {
+                    "owner_confirmed": True,
+                    "requester_confirmed": False,
+                },
+            },
+            "R02": {
+                "book_id": "B04",
+                "requester_id": "S107",
+                "handover_status": {
+                    "owner_confirmed": False,
+                    "requester_confirmed": False,
+                },
+            },
+            "R03": {
+                "book_id": "B01",
+                "requester_id": "S108",
+                "handover_status": {
+                    "owner_confirmed": True,
+                    "requester_confirmed": True,
+                },
+            },
+            "R04": {
+                "book_id": "B03",
+                "requester_id": "S109",
+                "handover_status": {
+                    "owner_confirmed": False,
+                    "requester_confirmed": True,
+                },
+            },
+            "R05": {
+                "book_id": "B05",
+                "requester_id": "S110",
+                "handover_status": {
+                    "owner_confirmed": False,
+                    "requester_confirmed": False,
+                },
+            },
         }
-    },
-    "R05": {
-        "book_id": "B05",
-        "requester_id": "S110",
-        "handover_status": {
-            "owner_confirmed": False,
-            "requester_confirmed": False
-        }
-    }
-}
+        for rid, data in sample_requests.items():
+            self.requests[rid] = ExchangeRequest(
+                rid,
+                self.listings[data["book_id"]],
+                self.students[data["requester_id"]],
+                data["handover_status"]["owner_confirmed"],
+                data["handover_status"]["requester_confirmed"],
+            )
 
+    def add_book(self):
+        print("\n----- ADD NEW BOOK -----")
+        book_name = input("Enter Book Name: ").strip()
+        student_id = input("Enter Student ID: ").strip().upper()
 
-def addBook():
-    book_name = input("Enter Book Name: ")
-    student_id = input("Enter Student ID: ")
-
-    book_id = "B" + str(len(listings) + 1).zfill(2)
-
-    listings[book_id] = {
-        "book_name": book_name,
-        "possessed_by": student_id,
-        "status": "Available"
-    }
-
-    print("Book added successfully!")
-    print("Book ID:", book_id)
-
-
-def viewBooks():
-    print("\n----- ALL BOOKS -----")
-
-    for book_id in listings:
-        print("--------------------")
-        print("Book ID:", book_id)
-        print("Book Name:", listings[book_id]["book_name"])
-        print("Student ID:", listings[book_id]["possessed_by"])
-        print("Status:", listings[book_id]["status"])
-
-
-def requestBook():
-    print("\n--- Request a Book ---")
-    print("\n--- Available Books ---")
-
-    for book_id in listings:
-        if listings[book_id]["status"] == "Available":
-            print("Book ID:", book_id)
-            print("Book Name:", listings[book_id]["book_name"])
-            print("Owner ID:", listings[book_id]["possessed_by"])
-
-    student_id = input("\nEnter your Student ID: ").strip().upper()
-
-    if student_id not in students:
-        print("Invalid Student ID!")
-        return
-
-    book_id = input("Enter Book ID: ").strip().upper()
-
-    if book_id not in listings:
-        print("Book ID not found!")
-        return
-
-    if listings[book_id]["status"] != "Available":
-        print("Book is not available!")
-        return
-
-    if listings[book_id]["possessed_by"] == student_id:
-        print("You cannot request your own book!")
-        return
-
-    request_id = "R" + str(len(requests) + 1).zfill(2)
-
-    requests[request_id] = {
-        "book_id": book_id,
-        "requester_id": student_id,
-        "handover_status": {
-            "owner_confirmed": False,
-            "requester_confirmed": False
-        }
-    }
-
-    listings[book_id]["status"] = "Requested"
-
-    print("\nBook requested successfully!")
-    print("Student:", students[student_id])
-    print("Book:", listings[book_id]["book_name"])
-    print("Request ID:", request_id)
-    print("Status: Requested")
-
-
-def viewRequests():
-    print("\n----- REQUEST LOG -----")
-
-    if len(requests) == 0:
-        print("No requests have been made.")
-        return
-
-    for request_id in requests:
-        book_id = requests[request_id]["book_id"]
-        student_id = requests[request_id]["requester_id"]
-
-        print("--------------------")
-        print("Request ID:", request_id)
-        print("Student:", students[student_id])
-        print("Student ID:", student_id)
-        print("Book:", listings[book_id]["book_name"])
-        print("Book ID:", book_id)
-        print("Owner ID:", listings[book_id]["possessed_by"])
-        print("Owner Confirmed:",
-              requests[request_id]["handover_status"]["owner_confirmed"])
-        print("Requester Confirmed:",
-              requests[request_id]["handover_status"]["requester_confirmed"])
-
-
-def handoverConfirmation():
-    print("\n===== CONFIRM HANDOVER =====")
-
-    request_id = input("Enter Request ID: ").strip().upper()
-
-    if request_id not in requests:
-        print("Request not found!")
-        return
-
-    selected_request = requests[request_id]
-
-    book_id = selected_request["book_id"]
-
-    if book_id not in listings:
-        print("Book not found!")
-        return
-
-    book = listings[book_id]
-
-    if book["status"] != "Requested":
-        print("Handover is allowed only for requested books.")
-        return
-
-    owner_id = book["possessed_by"]
-    requester_id = selected_request["requester_id"]
-
-    if owner_id not in students or requester_id not in students:
-        print("Student record not found!")
-        return
-
-    print("\nBook:", book["book_name"])
-    print("Owner:", students[owner_id])
-    print("Requester:", students[requester_id])
-
-    print("\n1. Book Owner")
-    print("2. Book Requester")
-
-    choice = input("Who is confirming the handover? ")
-
-    match choice:
-        case "1":
-            if selected_request["handover_status"]["owner_confirmed"]:
-                print("Owner has already confirmed!")
-            else:
-                selected_request["handover_status"]["owner_confirmed"] = True
-                print("Owner confirmation successful!")
-
-        case "2":
-            if selected_request["handover_status"]["requester_confirmed"]:
-                print("Requester has already confirmed!")
-            else:
-                selected_request["handover_status"]["requester_confirmed"] = True
-                print("Requester confirmation successful!")
-
-        case _:
-            print("Invalid choice!")
+        if student_id not in self.students:
+            print("Invalid Student ID!")
             return
 
-    if (selected_request["handover_status"]["owner_confirmed"]
-            and selected_request["handover_status"]["requester_confirmed"]):
+        book_id = "B" + str(len(self.listings) + 1).zfill(2)
+        owner = self.students[student_id]
+        new_book = Book(book_id, book_name, owner, "Available")
+        self.listings[book_id] = new_book
 
-        book["status"] = "Closed"
+        print("Book added successfully!")
+        print("Book ID:", book_id)
+        print("Status:", new_book.status)
 
-        print("\nHandover completed successfully!")
-        print("Book listing is now CLOSED.")
+    def view_books(self):
+        print("\n----- ALL BOOKS -----")
+        if not self.listings:
+            print("No books available.")
+            return
 
-    else:
-        print("\nWaiting for the other person's confirmation.")
+        for book in self.listings.values():
+            print("--------------------")
+            print("Book ID     :", book.book_id)
+            print("Book Name   :", book.book_name)
+            print("Owner       :", book.owner.name)
+            print("Student ID  :", book.owner.student_id)
+            print("Status      :", book.status)
 
-    print("\nOwner confirmed:",
-          selected_request["handover_status"]["owner_confirmed"])
-    print("Requester confirmed:",
-          selected_request["handover_status"]["requester_confirmed"])
-    print("Book status:", book["status"])
+    def request_book(self):
+        print("\n--- Available Books ---")
+        available_books = [b for b in self.listings.values() if b.is_available()]
+        if not available_books:
+            print("No books currently available.")
+            return
+
+        for book in available_books:
+            print(f"{book.book_id}: {book.book_name} (Owner: {book.owner.student_id})")
+
+        student_id = input("\nEnter your Student ID: ").strip().upper()
+        if student_id not in self.students:
+            print("Invalid Student ID!")
+            return
+
+        book_id = input("Enter Book ID: ").strip().upper()
+        if book_id not in self.listings:
+            print("Book ID not found!")
+            return
+
+        book = self.listings[book_id]
+        if not book.is_available():
+            print("Book is not available!")
+            return
+
+        if book.owner.student_id == student_id:
+            print("You cannot request your own book!")
+            return
+
+        request_id = "R" + str(len(self.requests) + 1).zfill(2)
+        requester = self.students[student_id]
+
+        self.requests[request_id] = ExchangeRequest(request_id, book, requester)
+        book.mark_requested()
+
+        print("\nBook requested successfully!")
+        print("Request ID:", request_id)
+        print("Student:", requester.name)
+        print("Book:", book.book_name)
+        print("Status:", book.status)
+
+    def view_requests(self):
+        print("\n----- REQUEST LOG -----")
+        if not self.requests:
+            print("No requests have been made.")
+            return
+
+        for req in self.requests.values():
+            print("--------------------")
+            print("Request ID          :", req.request_id)
+            print("Book                :", f"{req.book.book_name} ({req.book.book_id})")
+            print("Owner               :", f"{req.book.owner.name} ({req.book.owner.student_id})")
+            print("Requester           :", f"{req.requester.name} ({req.requester.student_id})")
+            print("Owner Confirmed     :", req.owner_confirmed)
+            print("Requester Confirmed :", req.requester_confirmed)
+            print("Book Status         :", req.book.status)
+
+    def confirm_handover(self):
+        print("\n===== CONFIRM HANDOVER =====")
+        request_id = input("Enter Request ID: ").strip().upper()
+
+        if request_id not in self.requests:
+            print("Request not found!")
+            return
+
+        selected_request = self.requests[request_id]
+        book = selected_request.book
+
+        if book.status != "Requested":
+            print("Handover is allowed only for requested books.")
+            return
+
+        print("\nBook:", book.book_name)
+        print("Owner:", book.owner.name)
+        print("Requester:", selected_request.requester.name)
+        print("\n1. Book Owner")
+        print("2. Book Requester")
+
+        choice = input("Who is confirming the handover? ").strip()
+
+        match choice:
+            case "1":
+                if selected_request.confirm_by_owner():
+                    print("Owner confirmation successful!")
+                else:
+                    print("Owner has already confirmed!")
+            case "2":
+                if selected_request.confirm_by_requester():
+                    print("Requester confirmation successful!")
+                else:
+                    print("Requester has already confirmed!")
+            case _:
+                print("Invalid choice!")
+                return
+
+        if selected_request.is_completed():
+            print("\nHandover completed successfully!")
+            print("Book listing is now CLOSED.")
+        else:
+            print("\nWaiting for the other person's confirmation.")
+
+        print("\nOwner confirmed:", selected_request.owner_confirmed)
+        print("Requester confirmed:", selected_request.requester_confirmed)
+        print("Book status:", book.status)
 
 
-choice = -1
+system = BookExchangeSystem()
 
-while choice != 0:
+while True:
     print("\n===== BOOK EXCHANGE SYSTEM =====")
     print("1. Add Book")
     print("2. Request a Book")
@@ -273,27 +340,21 @@ while choice != 0:
     print("5. Handover Confirmation")
     print("0. Exit")
 
-    choice = input("Enter your choice: ")
+    choice = input("Enter your choice: ").strip()
 
     match choice:
         case "1":
-            addBook()
-
+            system.add_book()
         case "2":
-            requestBook()
-
+            system.request_book()
         case "3":
-            viewBooks()
-
+            system.view_books()
         case "4":
-            viewRequests()
-
+            system.view_requests()
         case "5":
-            handoverConfirmation()
-
+            system.confirm_handover()
         case "0":
             print("Thank you for using Book Exchange System!")
             sys.exit(0)
-
         case _:
             print("Invalid choice!")
